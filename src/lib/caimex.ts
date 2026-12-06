@@ -98,7 +98,7 @@ export async function runLiveCaimexAudit(chatText: string): Promise<LedgerAudit>
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  if (API_KEY && API_KEY.trim() !== '') {
+  if (import.meta.env.DEV && API_KEY && API_KEY.trim() !== '') {
     headers.Authorization = `Bearer ${API_KEY.trim()}`;
   }
 
@@ -109,7 +109,6 @@ export async function runLiveCaimexAudit(chatText: string): Promise<LedgerAudit>
       model: 'caimex/auto',
       response_format: { type: 'json_object' },
       temperature: 0.2,
-      max_tokens: 900,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: `Audit this WhatsApp mukando chat:\n\n${chatText}` },
@@ -117,7 +116,14 @@ export async function runLiveCaimexAudit(chatText: string): Promise<LedgerAudit>
     }),
   });
 
-  const payload = await response.json().catch(() => ({}));
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `Proxy returned ${contentType || 'non-JSON'} (HTTP ${response.status}) — Edge Function did not intercept.`
+    );
+  }
+
+  const payload = await response.json();
 
   if (!response.ok) {
     const msg = payload?.error?.message || payload?.message || `HTTP ${response.status}`;
@@ -126,7 +132,8 @@ export async function runLiveCaimexAudit(chatText: string): Promise<LedgerAudit>
 
   const content = payload?.choices?.[0]?.message?.content;
   if (!content) {
-    throw new Error('CAIMEx returned an empty response.');
+    const reason = payload?.choices?.[0]?.finish_reason || 'unknown';
+    throw new Error(`CAIMEx returned empty content (finish_reason: ${reason}).`);
   }
 
   const cleaned = content.replace(/^```json\s*|\s*```$/g, '').trim();

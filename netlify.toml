@@ -2,6 +2,10 @@
   command = "npm run build"
   publish = "dist"
 
+[[edge_functions]]
+  path = "/api/caimex/chat/completions"
+  function = "caimex"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
