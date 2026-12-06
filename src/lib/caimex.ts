@@ -116,11 +116,10 @@ export async function runLiveCaimexAudit(chatText: string): Promise<LedgerAudit>
     }),
   });
 
-  const contentType = response.headers.get('content-type') || '';
+const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    throw new Error(
-      `Proxy returned ${contentType || 'non-JSON'} (HTTP ${response.status}) — Edge Function did not intercept.`
-    );
+    const rawText = (await response.text()).slice(0, 180);
+    throw new Error(`Proxy HTTP ${response.status}: ${rawText || contentType}`);
   }
 
   const payload = await response.json();
