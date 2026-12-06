@@ -72,6 +72,7 @@ export const SAMPLE_LEDGER_AUDIT: LedgerAudit = {
 
 const SYSTEM_PROMPT = `You are MukandoPulse, an AI financial auditor for Zimbabwean savings clubs (mukando).
 Parse raw WhatsApp chat logs in English, Shona, Ndebele, or mixed slang.
+Keep each note and flag detail concise (under 15 words).
 Extract each member's USD and ZiG contributions, spot discrepancies or unverified cash handovers, and write a concise WhatsApp summary.
 Respond ONLY with valid JSON matching this exact structure:
 {
@@ -108,6 +109,7 @@ export async function runLiveCaimexAudit(chatText: string): Promise<LedgerAudit>
       model: 'caimex/auto',
       response_format: { type: 'json_object' },
       temperature: 0.2,
+      max_tokens: 900,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: `Audit this WhatsApp mukando chat:\n\n${chatText}` },
